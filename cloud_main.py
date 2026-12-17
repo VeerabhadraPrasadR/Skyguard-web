@@ -80,13 +80,27 @@ class WeatherAutoencoder(nn.Module):
         return self.decoder(self.encoder(x))
 
 # 3. Load Model Weights and Scaler
+
+PROJECT_ROOT = os.path.dirname(BASE_DIR) if os.path.basename(BASE_DIR) == "cloud" else BASE_DIR
+
+MODEL_PATH = os.path.join(PROJECT_ROOT, "weather_autoencoder.pth")
+SCALER_PATH = os.path.join(PROJECT_ROOT, "scaler.pkl")
+
 model = WeatherAutoencoder()
-if os.path.exists("weather_autoencoder.pth"):
-    model.load_state_dict(torch.load("weather_autoencoder.pth"))
+
+if os.path.exists(MODEL_PATH):
+    model.load_state_dict(
+        torch.load(MODEL_PATH, map_location=torch.device("cpu"), weights_only=True)
+    )
+else:
+    raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
+
 model.eval()
 
-scaler = joblib.load("scaler.pkl") if os.path.exists("scaler.pkl") else None
-ANOMALY_THRESHOLD = 0.5
+scaler = joblib.load(SCALER_PATH) if os.path.exists(SCALER_PATH) else None
+
+if scaler is None:
+    raise FileNotFoundError(f"Scaler not found: {SCALER_PATH}")
 
 # 4. Database Initialization
 DB_NAME = "cloud_data.sqlite"
